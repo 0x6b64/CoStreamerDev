@@ -1,0 +1,13 @@
+{
+  "name": "stream-narrator",
+  "displayName": "Stream Narrator",
+  "description": "Tells the Stream Narrator tracker which files you open and change",
+  "version": "0.1.0",
+  "publisher": "stream-narrator",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js"
+}

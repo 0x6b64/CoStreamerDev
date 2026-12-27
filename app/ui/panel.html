@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="token" content="{{token}}">
+<title>Stream Narrator</title>
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/panel.css">
+<script type="module" src="/panel.js"></script>
+</head>
+<body>
+<header>
+  <svg class="face" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#2B1236"/><g class="eyes" fill="#FFC53D"><ellipse cx="16" cy="19" rx="4" ry="5.5"/><ellipse cx="32" cy="19" rx="4" ry="5.5"/></g><rect class="mouth" x="15" y="31" width="18" height="4.5" rx="2.25" fill="#FFC53D"/></svg>
+  <div><h1>Stream Narrator</h1><p id="status" role="status"></p></div>
+  <button id="pause" type="button" title="Control + Option + M"></button>
+</header>
+<p id="problem" role="alert" hidden></p>
+
+<main>
+  <div class="main">
+    <section>
+      <h2>Goals</h2>
+      <form id="add-goal">
+        <label for="goal-text">What are you trying to do?</label>
+        <textarea id="goal-text" rows="4" placeholder="Add tracing to the checkout service. Done when I can see where a slow request spends its time. Steps: add the library, trace the endpoints, read the results."></textarea>
+        <button class="primary">Add goal</button>
+      </form>
+      <ul id="goals"></ul>
+    </section>
+    <section>
+      <h2>Tell the narrator something</h2>
+      <form id="note" class="row">
+        <label class="sr" for="note-text">Message to the narrator</label>
+        <input id="note-text" placeholder="I'm actually testing the login bug" autocomplete="off">
+        <button>Tell it</button>
+      </form>
+      <p class="hint">Use this to correct it or answer its questions. It won't read your words out.</p>
+    </section>
+    <section>
+      <h2>What it said</h2>
+      <ol id="transcript"></ol>
+      <button id="clear" type="button">Clear what it said</button>
+    </section>
+  </div>
+
+  <form id="settings" class="side">
+    <fieldset><legend>Personality</legend>
+      <label>Tone <select name="tone"><option value="friendly">Friendly</option><option value="sarcastic">Sarcastic</option><option value="impatient">Impatient</option><option value="angry">Angry</option></select></label>
+      <label>Seconds between remarks <input type="number" name="everySeconds" min="60" max="900" step="10"></label>
+      <label>Minutes between recaps <input type="number" name="recapMinutes" min="5" max="180"></label>
+    </fieldset>
+    <fieldset><legend>Model</legend>
+      <label>Use <select name="model"><option value="claude">Claude Code</option><option value="codex">Codex</option><option value="agy">Antigravity</option><option value="http">Groq, Gemini or a local server</option><option value="command">Another command</option></select></label>
+      <label data-for="claude codex agy http">Model name <input name="modelName" placeholder="Default"></label>
+      <label data-for="http">Server address <input name="modelUrl"></label>
+      <label data-for="http">Environment variable holding the key <input name="modelKeyVariable" placeholder="GROQ_API_KEY"></label>
+      <label data-for="command">Command <input name="modelCommand" placeholder="ollama run llama3.2"></label>
+      <label>Context sent each time <select name="contextSize"><option value="small">Small, about 500 tokens</option><option value="medium">Medium, about 1,500 tokens</option><option value="large">Large, up to 5,000 tokens</option></select></label>
+    </fieldset>
+    <fieldset><legend>Voice</legend>
+      <label>Speak with <select name="voice"><option value="say">Mac voice</option><option value="command">Another command</option><option value="off">Nothing, text only</option></select></label>
+      <label data-voice="say">Voice name <input name="voiceName" placeholder="System voice"></label>
+      <label data-voice="say">Words a minute <input type="number" name="voiceRate" min="90" max="360" step="5"></label>
+      <label data-voice="command">Command that reads text and plays it <input name="voiceCommand" placeholder="my-tts --play"></label>
+      <button id="test-voice" type="button">Test voice</button>
+    </fieldset>
+    <fieldset id="tracking"><legend>What it can see</legend>
+      <label class="check"><input type="checkbox" name="watchTerminal"> Terminal commands</label>
+      <label class="check"><input type="checkbox" name="watchEditor"> VS Code files and changes</label>
+      <label class="check"><input type="checkbox" name="watchBrowserTitles"> Page titles in Chrome, Brave and Edge</label>
+      <label>Sites to ignore, one per line <textarea name="blockedSites" rows="4"></textarea></label>
+      <label>Words it must never see or say, one per line <textarea name="hiddenWords" rows="3"></textarea></label>
+      <p class="hint">Every other app, including Obsidian, only ever shows up as "another app".</p>
+    </fieldset>
+    <section>
+      <h2>Connections</h2>
+      <ul id="sources"></ul>
+      <p class="hint">OBS browser source: <span id="obs"></span></p>
+    </section>
+  </form>
+</main>
+</body>
+</html>

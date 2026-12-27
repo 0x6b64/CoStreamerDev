@@ -1,0 +1,19 @@
+@font-face { font-family: Bricolage; src: url(/fonts/bricolage.woff2) format('woff2'); font-weight: 200 800; }
+:root { --aubergine: #2B1236; --plum: #4A2459; --marigold: #FFC53D; --blush: #FBEFF3; --petal: #F3D5E0; --tomato: #C8321F; font-family: Bricolage, system-ui, sans-serif; color: var(--aubergine); }
+* { box-sizing: border-box; }
+body, p, h1, h2, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #7B3FF2; outline-offset: 2px; }
+
+/* The narrator's face. Its mouth moves while it talks. */
+.face { display: block; }
+.face .mouth { transform-box: fill-box; transform-origin: center top; }
+.face .eyes { transform-box: fill-box; transform-origin: center; }
+[data-busy='speaking'] .face .mouth { animation: talk .28s ease-in-out infinite alternate; }
+[data-busy='thinking'] .face .eyes { transform: translateY(-3px); }
+[data-paused='true'] .face .eyes { transform: scaleY(.18); }
+@keyframes talk { from { transform: scaleY(.5); } to { transform: scaleY(2.6); } }
+@media (prefers-reduced-motion: reduce) { [data-busy='speaking'] .face .mouth { animation: none; transform: scaleY(2); } }
