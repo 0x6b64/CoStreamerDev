@@ -30,7 +30,9 @@ Add a browser source with the address `http://127.0.0.1:47801/widget`, 400 wide 
 | You add a goal or tell it something | Within seconds |
 | You return to an agent and see its result | After at least a minute of quiet |
 | The same command fails three times | After at least a minute of quiet |
+| A viewer writes in chat | 3 seconds after it last finished speaking |
 | Ordinary work | About every 2.5 minutes, only if it has something to say |
+| A goal in front of the camera | About every 2.5 minutes, even if nothing happens on the computer |
 | Nothing happens for 4 minutes | Once, then it stays quiet |
 | Off goal for 10 minutes | One tease, then a question 5 minutes later |
 | Recap | Every 30 minutes |
@@ -42,12 +44,14 @@ Add a browser source with the address `http://127.0.0.1:47801/widget`, 400 wide 
 | Terminal | Commands, whether they worked, how long they took | Output; any command you start with a space |
 | VS Code | Files opened, lines changed, error counts, tasks, debugging | Keystrokes; `.env`, keys and other secret files |
 | Chrome, Brave, Edge | Page titles | Addresses; private windows; ignored sites |
+| Twitch chat | Viewer names and messages, while the pop-out tab is open | Anything in private windows |
+| Camera page | Nothing. Pictures go to the model and are not kept | Pictures, unless a `camera:` goal is active |
 | Coding agents | The task, and the result once you go back to it | How it got there |
 | Everything else, including Obsidian | "another app" | Its name and contents |
 
 Your Mac username, home folder, Git name and email, and common kinds of keys and passwords are removed when an event is recorded, and again before anything is said. No filter catches everything, so keep secrets off screen and know the pause shortcut.
 
-The cleaned events are sent to the model you choose. Everything else stays in `~/.stream-narrator`: goals, settings, a one-line summary of up to 20 past streams, and detailed logs that are deleted after 7 days.
+The cleaned events are sent to the model you choose, and so are camera pictures while a `camera:` goal is active. The privacy filter can't clean pictures, so check what the camera shows. Everything else stays in `~/.stream-narrator`: goals, settings, a one-line summary of up to 20 past streams, and detailed logs that are deleted after 7 days.
 
 Safari isn't supported, because it doesn't say whether a window is private.
 
@@ -56,6 +60,28 @@ Safari isn't supported, because it doesn't say whether a window is private.
 Choose it in the control panel. Claude Code uses Haiku unless you name another model. For Groq, Gemini, Ollama or any server with an OpenAI-style chat API, choose "Groq, Gemini or a local server". API keys are read from an environment variable and never saved.
 
 Claude Code runs with its tools turned off. Codex runs read-only with its shell turned off. Antigravity has no such switch, so it runs in plan mode in an empty folder.
+
+## Goals in the real world
+
+Start a goal with `camera:`, for example `camera: practice cursive`. The narrator then looks at your camera page, compares it with the last picture and comments on your progress.
+
+1. Start your camera page on `http://localhost:8001`. Set `NARRATOR_CAMERA_URL` to use another address.
+2. In the control panel, press **Adjust camera view**. Choose the camera, zoom and framing there. Settings made in Chrome don't carry over.
+3. macOS asks for camera access the first time. Allow it.
+
+The camera is opened for a few seconds per picture, then closed. Pausing the goal or the narrator stops it. If the page can't be seen, "Connections" in the control panel says why.
+
+This works with Claude Code, Codex, and model servers whose model can read pictures. It doesn't work with Antigravity or "Another command".
+
+## Twitch chat
+
+Keep your chat pop-out (`https://www.twitch.tv/popout/YOUR_CHANNEL/chat`) open in Chrome, Brave or Edge, in a normal window. The narrator reads the newest message out loud, then answers it in one sentence. It waits 3 seconds after speaking before it starts on the next message, and messages that arrive in between are skipped. Close the tab or untick "Twitch chat" in the control panel to stop.
+
+The tab only tells the narrator which channel to join. Messages come straight from Twitch, read-only and without your account. Bots, `!commands` and emoji-only messages are skipped, and the model is told to skip abusive ones. It can miss some, so keep Twitch's AutoMod on.
+
+## Change the voice
+
+Choose it in the control panel. For [Voicebox](https://github.com/jamiepine/voicebox), start the Voicebox app, choose "Voicebox" and enter a profile name. The profile is `vivian` and the address is `http://127.0.0.1:17493` unless you change them.
 
 ## How it's built
 
@@ -83,7 +109,6 @@ It listens on `http://127.0.0.1:47800`. Every request needs the header stored in
 
 ## Not here yet
 
-- Twitch chat. Answer the narrator in the control panel for now.
 - App switching on Windows and Linux. The rest is written to be portable, but only macOS is supported so far.
 - Replaying a session through other models. The logs in `~/.stream-narrator/remarks` already hold every prompt and reply for it.
 - A full avatar.

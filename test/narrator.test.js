@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './helpers.js';
 const { nextMoment, sameFailure } = await import('../narrator/timing.js');
-const { buildPrompt, parseReply } = await import('../narrator/prompt.js');
+const { buildPrompt, parseReply, oneSentence } = await import('../narrator/prompt.js');
 const MIN = 60_000;
 const settings = { everySeconds: 150, recapMinutes: 30 };
 const at = 100 * MIN;
@@ -44,4 +44,14 @@ test('reads replies wrapped in extra text, and respects silence', () => {
   assert.equal(parseReply('Sure!\n```json\n{"speak":true,"remark":"Hi","alignment":"on_goal"}\n```').remark, 'Hi');
   assert.equal(parseReply('{"speak":false,"remark":"Hi"}').remark, '');
   assert.throws(() => parseReply('no'));
+});
+test('remarks are one sentence of at most twenty words', () => {
+  assert.equal(oneSentence('They opened config.js again. It did not help.'), 'They opened config.js again.');
+  assert.equal(oneSentence('Oh no. The tests failed a third time! Sad.'), 'The tests failed a third time!');
+  assert.equal(oneSentence('Hi'), 'Hi');
+  assert.equal(oneSentence(''), '');
+  const word = (n) => Array(n).fill('word').join(' ');
+  assert.equal(oneSentence(`${word(20)}.`), `${word(20)}.`);
+  assert.equal(oneSentence(`${word(12)}, ${word(15)}.`), `${word(12)}.`);
+  assert.equal(oneSentence(word(30)), `${word(20)}.`);
 });

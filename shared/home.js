@@ -6,6 +6,7 @@ import { randomBytes } from 'node:crypto';
 
 export const TRACKER_PORT = Number(process.env.NARRATOR_TRACKER_PORT) || 47800;
 export const APP_PORT = Number(process.env.NARRATOR_APP_PORT) || 47801;
+export const CAMERA_URL = process.env.NARRATOR_CAMERA_URL || 'http://localhost:8001';
 
 export function homeDir() {
   const dir = process.env.NARRATOR_HOME || path.join(os.homedir(), '.stream-narrator');

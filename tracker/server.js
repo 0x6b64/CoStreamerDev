@@ -4,6 +4,7 @@ import { getToken, TRACKER_PORT } from '../shared/home.js';
 import { serve } from '../shared/http.js';
 import { Tracker } from './tracker.js';
 import { startMacFocus } from './collectors/focus-mac.js';
+import { startTwitchChat } from './collectors/twitch-chat.js';
 
 export async function startTracker({ port = TRACKER_PORT, identity, collectFocus = true } = {}) {
   const tracker = new Tracker({ identity });
@@ -27,11 +28,14 @@ export async function startTracker({ port = TRACKER_PORT, identity, collectFocus
   };
   const server = await serve({ port, token: getToken(), routes });
   let stopFocus = () => {};
+  let stopChat = () => {};
   if (collectFocus) {
-    if (process.platform === 'darwin') stopFocus = startMacFocus(tracker);
-    else tracker.seen('focus', 'App switching is only tracked on macOS so far');
+    if (process.platform === 'darwin') {
+      stopFocus = startMacFocus(tracker);
+      stopChat = startTwitchChat(tracker);
+    } else tracker.seen('focus', 'App switching is only tracked on macOS so far');
   }
-  return { tracker, port: server.address().port, close: () => { stopFocus(); server.closeAllConnections(); return new Promise((r) => server.close(r)); } };
+  return { tracker, port: server.address().port, close: () => { stopFocus(); stopChat(); server.closeAllConnections(); return new Promise((r) => server.close(r)); } };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

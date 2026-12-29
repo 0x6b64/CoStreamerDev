@@ -48,13 +48,14 @@ Stream Narrator watches someone code or do research on a Twitch stream, works ou
 
 | Path | Responsibility | Main exports |
 |---|---|---|
-| `shared/home.js` | Data folder, ports, access token, JSON storage, session logs | `homeDir`, `getToken`, `jsonStore`, `sessionLog`, `TRACKER_PORT`, `APP_PORT` |
+| `shared/home.js` | Data folder, ports, access token, JSON storage, session logs | `homeDir`, `getToken`, `jsonStore`, `sessionLog`, `TRACKER_PORT`, `APP_PORT`, `CAMERA_URL` |
 | `shared/http.js` | Small local web server: routes, token and Host checks, 1 MB body limit | `serve`, `HttpError` |
 | `shared/privacy.js` | Removes names and secrets from text | `createScrubber`, `localIdentity` |
 | `tracker/server.js` | Tracker API and start-up | `startTracker` |
 | `tracker/tracker.js` | Goals, notes, events, tracking settings | `Tracker`, `DEFAULT_CONFIG` |
 | `tracker/handoffs.js` | Work given to agents, and when its result may be revealed | `Handoffs` |
 | `tracker/collectors/focus-mac.js` | Front app, Terminal tab and browser page title on macOS | `startMacFocus`, `interpret`, `OTHER` |
+| `tracker/collectors/twitch-chat.js` | Finds the chat pop-out tab and reads that channel's chat | `startTwitchChat`, `parseMessage`, `channelFrom` |
 | `tracker/hooks/shell.zsh` | Reports Terminal commands | |
 | `tracker/hooks/agent.sh` | Forwards hook data from Claude Code, Codex and Antigravity | |
 | `vscode-extension/extension.js` | Reports files, changes, errors, tasks and debugging | `activate`, `changedLines` |
@@ -63,11 +64,14 @@ Stream Narrator watches someone code or do research on a Twitch stream, works ou
 | `narrator/narrator.js` | Narrator state and the cycle from events to speech | `Narrator` |
 | `narrator/timing.js` | Decides when to speak. Pure rules, no AI | `nextMoment`, `sameFailure`, `RULES` |
 | `narrator/prompt.js` | System prompt, tones, context, reply parsing | `systemPrompt`, `buildPrompt`, `parseReply`, `describe`, `condense` |
+| `narrator/camera.js` | Recognises `camera:` goals | `cameraTask`, `cameraTasks` |
 | `narrator/config.js` | Narrator settings and their checks | `narratorConfig`, `TONES`, `MODELS`, `CONTEXT_SIZES` |
-| `narrator/models/index.js` | One function per model | `ask` |
+| `narrator/models/index.js` | One function per model | `ask`, `SEEING` |
 | `narrator/run.js` | Runs an outside program safely | `run`, `splitCommand`, `emptyFolder` |
 | `narrator/voice.js` | Text to speech | `Voice`, `forSpeech` |
+| `narrator/voicebox.js` | Speech from a Voicebox server | `speakWithVoicebox` |
 | `app/main.js` | Electron windows, pause shortcut, start and stop | |
+| `app/camera.js` | Pictures of the camera page, and the window for framing it | `takePicture`, `openCameraView` |
 | `app/ui/` | Widget, control panel, shared browser code, font | |
 | `scripts/setup.js` | Connects and disconnects the hooks and extension | `withAgentHooks`, `withAntigravityHooks`, `withShellLine` |
 | `test/` | Tests using Node's built-in runner | |
@@ -96,6 +100,7 @@ Every event has `seq` (starts at 1 in each run), `at` (milliseconds), `source` a
 | `goal.changed` | `from`, `goal` | Its text changes |
 | `goal.active`, `goal.paused`, `goal.done` | `goal` | Its status changes |
 | `note` | `text` | The person tells the narrator something |
+| `chat.message` | `viewer`, `text` | A viewer writes in chat |
 | `focus` | `app`, `title?` | The front app or page title changes |
 | `command.running` | `command`, `folder` | A command is still going after 10 seconds |
 | `command.finished` | `command`, `folder`, `exitCode`, `seconds` | A command ends |
@@ -131,6 +136,8 @@ Every request needs the header `X-Narrator-Token`. Errors look like `{ "error": 
 ### Collectors
 
 **macOS focus.** Runs `osascript` 2 seconds after each reading finishes. A reading counts only when two in a row match, so quick switches are ignored. `interpret()` decides what may be recorded and is the place to change app rules. Page titles come from Chrome, Brave and Edge, in normal windows only. A page's address is used to check `blockedSites` and is never stored.
+
+**Twitch chat.** Every 5 seconds, `osascript` looks for a `twitch.tv/popout/<channel>/chat` tab in the running browsers. No other address leaves the script. While the tab is open, the collector reads that channel anonymously from Twitch's chat server (IRC over WebSocket). It doesn't read the page itself, because that needs a Chrome setting that lets other apps run code in every tab.
 
 **Terminal.** `preexec` sends `phase=start` and `precmd` sends `phase=end`, joined by `id`. Command text goes to `curl` through stdin so that it never shows in the process list. Commands starting with a space are skipped. Command output is never captured.
 
@@ -198,10 +205,21 @@ If a model call fails, its events go back into `fresh` and the error shows in th
 | 5 | `agent` | An agent's result was checked | Yes |
 | 6 | `recap` | 30 minutes since the last recap, with new events | Yes |
 | 7 | `stuck` | The same command has failed exactly 3 times in a row | Yes |
-| 8 | `steady` | New events, and 150 seconds since the last remark | Only after 4 minutes of quiet, or the interval if longer |
-| 9 | `quiet` | No new events for as long as the limit in row 8. Happens once per quiet spell | Yes |
+| 8 | `camera` | A `camera:` goal is active, and 150 seconds since the last remark | As in row 9 |
+| 9 | `steady` | New events, and 150 seconds since the last remark | Only after 4 minutes of quiet, or the interval if longer |
+| 10 | `quiet` | No new events for as long as the limit in row 9. Happens once per quiet spell | Yes |
 
 `note` and `goal` wait 8 seconds after the last remark and last model call.
+
+**Chat.** `chat` is checked before this table, unless a note or goal is waiting. It needs 3 seconds since the last speech ended (`chatGap`) and 8 since the last model call about chat. If the last thing said was also an answer to chat and something in the table is due, the table goes first. The 60-second wait ignores answers to chat (`lastRemarkAt`), so a busy chat can't stop the narration.
+
+Chat is written by strangers, so it stays out of `events` and `fresh`. Only the newest message is kept, for up to 2 minutes. From the reply, only `remark` is used, so viewers can't change the summary or drift state. `speak: false` means the message is unsuitable, and then it isn't read out either. The message and the answer go to the voice as one piece.
+
+**Camera.** A goal starting with `camera:` is about the real world. The tracker stores it like any other goal; only the narrator gives the prefix meaning. While one is active, `look()` takes a picture before every model call except answers to chat, so viewers can't aim the camera. The model gets the last picture it talked about and a new one. The last picture is kept in memory only, and dropped on pause or when no camera goal is active.
+
+If there is no picture, a `camera` moment becomes `steady`, or silence if there are no events. The prompt says the camera can't be seen, and `off_goal` is ignored. The reason goes into `sources.camera`.
+
+`takePicture()` opens `CAMERA_URL` in a hidden window and destroys it afterwards. It waits 5 seconds because the page hides its controls after 4. The `persist:camera` session is shared with **Adjust camera view**, which is how framing saved by the page reaches the pictures. That session allows camera access to the camera page's origin only. `startNarrator` receives the function as `camera`, so the narrator doesn't depend on Electron.
 
 **Drift.** The model reports `alignment`. The first `off_goal` starts the timer. `on_goal`, or any goal event, resets it. `unclear` changes nothing. The code, not the model, decides when to mention it.
 
@@ -216,7 +234,8 @@ If a model call fails, its events go back into `fresh` and the error shows in th
 5. The last 8 remarks
 6. Events seen earlier
 7. Events new since the last turn
-8. Instructions for this moment
+8. What the pictures are, if a camera goal is active
+9. Instructions for this moment
 
 `contextSize` sets a target of 500, 1,500 or 5,000 tokens, estimated at 4 characters each. Remarks get up to 25% and new events up to 45%. Earlier events get what is left of a combined 60%. Goals, summary, tasks and instructions aren't limited, so the total can go over the target. The system prompt isn't counted.
 
@@ -228,15 +247,15 @@ The model must reply with one JSON object:
   "done": "progress so far, at most 20 words",
   "now": "current activity and why, at most 20 words",
   "speak": true,
-  "remark": "what to say out loud"
+  "remark": "what to say out loud, one sentence, at most 20 words"
 }
 ```
 
-Text around the JSON is ignored. `speak: false` drops the remark but still updates the summary.
+Text around the JSON is ignored. `speak: false` drops the remark but still updates the summary. After the privacy filter, `oneSentence()` enforces the length limit (`MAX_WORDS`) on the remark, because models don't always keep to it.
 
 ### Models
 
-Every model is one function: `({ system, prompt, config, signal }) => Promise<string>`.
+Every model is one function: `({ system, prompt, images, config, signal }) => Promise<string>`. `images` are JPEGs in base64. Models that accept them are listed in `SEEING`. Codex needs files, so they go into a temporary folder that is deleted after the call.
 
 | Setting | Runs | Protection |
 |---|---|---|
@@ -250,7 +269,9 @@ Every model is one function: `({ system, prompt, config, signal }) => Promise<st
 
 ### Voice
 
-`say` uses the macOS voice, `command` runs any program that reads text on stdin, and `off` shows text only. `speak()` resolves when the audio ends. Starting a new one, including **Test voice**, stops the current one.
+`say` uses the macOS voice, `voicebox` gets audio from a local [Voicebox](https://github.com/jamiepine/voicebox) server and plays it with `afplay`, `command` runs any program that reads text on stdin, and `off` shows text only. `speak()` resolves when the audio ends. Starting a new one, including **Test voice**, stops the current one.
+
+Voicebox audio comes from `/generate/stream`, not `/speak`. With `/speak` the Voicebox app plays the sound itself, so pausing couldn't silence it.
 
 ### Pause and clear
 
@@ -294,7 +315,7 @@ Everything is in `~/.stream-narrator`, or `NARRATOR_HOME` if set.
 
 Old logs are deleted at start-up. An unreadable JSON file is copied to `<name>.unreadable` and defaults are used.
 
-Environment variables: `NARRATOR_HOME`, `NARRATOR_TRACKER_PORT`, `NARRATOR_APP_PORT`, `NARRATOR_INTERNAL`.
+Environment variables: `NARRATOR_HOME`, `NARRATOR_TRACKER_PORT`, `NARRATOR_APP_PORT`, `NARRATOR_CAMERA_URL`, `NARRATOR_INTERNAL`.
 
 ## 9. Privacy and security
 
@@ -302,7 +323,7 @@ Environment variables: `NARRATOR_HOME`, `NARRATOR_TRACKER_PORT`, `NARRATOR_APP_P
 
 **Local servers.** The token stops web pages and other programs from sending events. The Host check stops other websites from reaching the servers through DNS tricks. No cross-origin access is allowed, so other sites can't read the token inside our pages.
 
-**What leaves the computer.** Only the prompt, sent to the chosen model. With a local model, nothing does.
+**What leaves the computer.** Only the prompt, and camera pictures while a `camera:` goal is active, sent to the chosen model. Pictures can't be cleaned; the system prompt tells the model not to describe people or read out private text. The remarks log holds the number of pictures, not the pictures. With a local model, nothing does.
 
 ## 10. How to extend it
 
@@ -341,6 +362,9 @@ npm run build:extension   # needed after changing vscode-extension/
 | `privacy.test.js` | What is removed, and what must be left alone |
 | `tracker.test.js` | Goals, hand-offs, app rules |
 | `narrator.test.js` | Timing, prompt size, reply parsing |
+| `chat.test.js` | Finding the tab, reading messages, connection, when and how chat is answered |
+| `camera.test.js` | Camera goals, timing, comparing pictures, failures, pausing. Not `app/camera.js`, which needs Electron |
+| `voicebox.test.js` | Voicebox requests, errors and stopping, using a stand-in server |
 | `extension.test.js` | The VS Code extension, using a stand-in for VS Code |
 | `setup.test.js` | Setup keeps other settings and can be undone |
 | `live.test.js` | Goal to remark to pause, through the real local APIs |
@@ -367,9 +391,9 @@ Import `test/helpers.js` first. It points `NARRATOR_HOME` at a temporary folder,
 
 ## 14. Planned, not built
 
-- **Twitch chat.** Agreed behaviour: use the official chat connection; check at start that chat works and the stream is live, and stop politely if not; only the streamer's account can answer the narrator's questions; ask one question at a time and drop it after 5 minutes; viewer names may be spoken after a check for offensive names; viewers can't change goals. Chat should enter as new tracker events. Treat it as hostile input, and filter it before the prompt and before speech.
+- **More for Twitch chat.** Let the streamer's own chat messages answer the narrator's questions, and check that the stream is live.
 - **Replay.** Run a saved session through other models, tones or context sizes. The `remarks` logs already hold the prompts.
 - **Windows and Linux** focus tracking and voices.
-- **A full avatar.** The widget has a simple face driven by `busy` and `paused`.
+- **A full avatar.** The widget has a simple face driven by `busy` and `paused`. Its mouth doesn't move, because the movement couldn't be kept in sync with the voice.
 
 Out of scope: gaming streams, and helping with the person's work.

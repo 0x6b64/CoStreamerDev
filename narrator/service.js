@@ -24,11 +24,11 @@ export function trackerClient(port, token) {
   return { get: (url) => call('GET', url), call };
 }
 
-export async function startNarrator({ port = APP_PORT, trackerPort, identity, ask, voice, tickMs = 1000 }) {
+export async function startNarrator({ port = APP_PORT, trackerPort, identity, ask, voice, camera, tickMs = 1000 }) {
   const token = getToken();
   const config = narratorConfig();
   const tracker = trackerClient(trackerPort, token);
-  const narrator = new Narrator({ tracker, config, identity, ask, voice: voice || new Voice(config.get) });
+  const narrator = new Narrator({ tracker, config, identity, ask, camera, voice: voice || new Voice(config.get) });
   const listeners = new Set();
   narrator.on('change', (view) => { for (const res of listeners) res.write(`data: ${JSON.stringify(view)}\n\n`); });
 

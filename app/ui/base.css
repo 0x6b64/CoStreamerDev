@@ -8,12 +8,10 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid #7B3FF2; outline-offset: 2px; }
 
-/* The narrator's face. Its mouth moves while it talks. */
+/* The narrator's face. */
 .face { display: block; }
-.face .mouth { transform-box: fill-box; transform-origin: center top; }
 .face .eyes { transform-box: fill-box; transform-origin: center; }
-[data-busy='speaking'] .face .mouth { animation: talk .28s ease-in-out infinite alternate; }
 [data-busy='thinking'] .face .eyes { transform: translateY(-3px); }
 [data-paused='true'] .face .eyes { transform: scaleY(.18); }
-@keyframes talk { from { transform: scaleY(.5); } to { transform: scaleY(2.6); } }
-@media (prefers-reduced-motion: reduce) { [data-busy='speaking'] .face .mouth { animation: none; transform: scaleY(2); } }
+
+.heard { display: block; font-style: italic; opacity: .8; overflow-wrap: anywhere; }

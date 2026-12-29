@@ -21,3 +21,6 @@ export function el(tag, props = {}, ...children) {
 }
 
 export const clock = (at) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** The chat message a remark answers, if any. */
+export const heard = (remark) => (remark.heard ? [el('q', { className: 'heard', textContent: `${remark.heard.viewer}: ${remark.heard.text}` })] : []);

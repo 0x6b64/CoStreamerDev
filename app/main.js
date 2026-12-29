@@ -1,18 +1,21 @@
 import { app, BrowserWindow, globalShortcut, screen, shell } from 'electron';
-import { jsonStore, TRACKER_PORT } from '../shared/home.js';
+import { CAMERA_URL, jsonStore, TRACKER_PORT } from '../shared/home.js';
 import { startTracker } from '../tracker/server.js';
 import { startNarrator } from '../narrator/service.js';
+import { openCameraView, takePicture } from './camera.js';
 
 const PAUSE_KEYS = 'Control+Alt+M';
 let base;
 let widget;
 let panel;
+let cameraView;
 let services = [];
 const place = jsonStore('window.json', {});
 
 function guard(win) {
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url === `${base}/panel`) openPanel();
+    else if (url === `${base}/camera`) openCamera();
     else if (url.startsWith('https://')) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -42,6 +45,12 @@ function openPanel() {
   panel.loadURL(`${base}/panel`);
 }
 
+function openCamera() {
+  if (cameraView) { cameraView.show(); cameraView.focus(); return; }
+  cameraView = openCameraView(CAMERA_URL);
+  cameraView.on('closed', () => { cameraView = null; });
+}
+
 async function start() {
   try {
     services.push(await startTracker());
@@ -49,7 +58,7 @@ async function start() {
     if (error.code !== 'EADDRINUSE') throw error;
     console.log('Using the tracker that is already running.');
   }
-  const narrator = await startNarrator({ trackerPort: TRACKER_PORT });
+  const narrator = await startNarrator({ trackerPort: TRACKER_PORT, camera: (options) => takePicture(CAMERA_URL, options) });
   services.push(narrator);
   base = `http://127.0.0.1:${narrator.port}`;
   openWidget();

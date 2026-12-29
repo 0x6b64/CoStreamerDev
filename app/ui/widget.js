@@ -1,4 +1,4 @@
-import { api, clock, el, live } from '/common.js';
+import { api, clock, el, heard, live } from '/common.js';
 
 const $ = (id) => document.getElementById(id);
 const desktop = new URLSearchParams(location.search).has('desktop');
@@ -32,9 +32,9 @@ function draw(next) {
   drawn = key;
   const list = $('transcript');
   list.replaceChildren(...(lines.length
-    ? lines.map((t) => el('li', {}, el('time', { textContent: clock(t.at) }), t.text))
+    ? lines.map((t) => el('li', {}, el('time', { textContent: clock(t.at) }), ...heard(t), t.text))
     : [el('li', { className: 'empty', textContent: view.paused ? 'The narrator is paused.' : 'Warming up. The first remark is on its way.' })]));
-  // Start of the newest remark, so a long recap is readable from the top.
+  // Start of the newest remark, so it is readable from the top.
   list.scrollTop = lines.length ? list.lastElementChild.offsetTop - list.offsetTop - 14 : 0;
 }
 

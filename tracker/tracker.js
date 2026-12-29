@@ -11,6 +11,7 @@ export const DEFAULT_CONFIG = {
   watchTerminal: true,
   watchEditor: true,
   watchBrowserTitles: true,
+  watchChat: true,
   blockedSites: ['mail.google.com', 'outlook.live.com', 'outlook.office.com', 'calendar.google.com', 'web.whatsapp.com', 'messages.google.com', 'accounts.google.com', 'dashboard.twitch.tv'],
   hiddenWords: [],
 };
@@ -100,6 +101,13 @@ export class Tracker extends EventEmitter {
   addNote(text) {
     if (!text?.trim()) throw new HttpError(400, 'Write something first');
     return this.record('person', 'note', { text: clip(this.scrub(text), 600) });
+  }
+
+  /** Written by strangers. Kept apart from notes, which come from the person. */
+  addChat({ viewer, text }) {
+    if (!this.config.watchChat) return;
+    this.seen('chat');
+    this.record('chat', 'chat.message', { viewer: clip(this.scrub(viewer), 40), text: clip(this.scrub(text), 200) });
   }
 
   // --- What the person does ------------------------------------------------

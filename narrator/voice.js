@@ -1,4 +1,5 @@
 import { run, splitCommand } from './run.js';
+import { speakWithVoicebox } from './voicebox.js';
 
 /** Makes text pleasant to hear: no links, code marks or markdown. */
 export function forSpeech(text) {
@@ -15,11 +16,12 @@ export class Voice {
     this.stop();
     const controller = new AbortController();
     this.current = controller;
-    const [program, ...args] = config.voice === 'say'
-      ? ['say', '-r', String(config.voiceRate), ...(config.voiceName ? ['-v', config.voiceName] : []), '-f', '-']
-      : splitCommand(config.voiceCommand);
-    if (!program) throw new Error('Enter a voice command, or choose the Mac voice');
     try {
+      if (config.voice === 'voicebox') return await speakWithVoicebox(input, config, controller.signal);
+      const [program, ...args] = config.voice === 'say'
+        ? ['say', '-r', String(config.voiceRate), ...(config.voiceName ? ['-v', config.voiceName] : []), '-f', '-']
+        : splitCommand(config.voiceCommand);
+      if (!program) throw new Error('Enter a voice command, or choose the Mac voice');
       await run(program, args, { input, signal: controller.signal, timeoutMs: 180_000 });
     } catch (error) {
       if (!controller.signal.aborted) throw error;

@@ -21,6 +21,7 @@
       <form id="add-goal">
         <label for="goal-text">What are you trying to do?</label>
         <textarea id="goal-text" rows="4" placeholder="Add tracing to the checkout service. Done when I can see where a slow request spends its time. Steps: add the library, trace the endpoints, read the results."></textarea>
+        <p class="hint">For something away from the computer, start with "camera:", as in "camera: practice cursive". While that goal is active, pictures of your camera page go to your chosen model.</p>
         <button class="primary">Add goal</button>
       </form>
       <ul id="goals"></ul>
@@ -44,7 +45,7 @@
   <form id="settings" class="side">
     <fieldset><legend>Personality</legend>
       <label>Tone <select name="tone"><option value="friendly">Friendly</option><option value="sarcastic">Sarcastic</option><option value="impatient">Impatient</option><option value="angry">Angry</option></select></label>
-      <label>Seconds between remarks <input type="number" name="everySeconds" min="60" max="900" step="10"></label>
+      <label>Seconds between remarks <input type="number" name="everySeconds" min="10" max="900" step="10"></label>
       <label>Minutes between recaps <input type="number" name="recapMinutes" min="5" max="180"></label>
     </fieldset>
     <fieldset><legend>Model</legend>
@@ -56,9 +57,11 @@
       <label>Context sent each time <select name="contextSize"><option value="small">Small, about 500 tokens</option><option value="medium">Medium, about 1,500 tokens</option><option value="large">Large, up to 5,000 tokens</option></select></label>
     </fieldset>
     <fieldset><legend>Voice</legend>
-      <label>Speak with <select name="voice"><option value="say">Mac voice</option><option value="command">Another command</option><option value="off">Nothing, text only</option></select></label>
+      <label>Speak with <select name="voice"><option value="say">Mac voice</option><option value="voicebox">Voicebox</option><option value="command">Another command</option><option value="off">Nothing, text only</option></select></label>
       <label data-voice="say">Voice name <input name="voiceName" placeholder="System voice"></label>
       <label data-voice="say">Words a minute <input type="number" name="voiceRate" min="90" max="360" step="5"></label>
+      <label data-voice="voicebox">Voicebox profile <input name="voiceboxProfile" placeholder="vivian"></label>
+      <label data-voice="voicebox">Voicebox address <input name="voiceboxUrl" placeholder="http://127.0.0.1:17493"></label>
       <label data-voice="command">Command that reads text and plays it <input name="voiceCommand" placeholder="my-tts --play"></label>
       <button id="test-voice" type="button">Test voice</button>
     </fieldset>
@@ -66,6 +69,7 @@
       <label class="check"><input type="checkbox" name="watchTerminal"> Terminal commands</label>
       <label class="check"><input type="checkbox" name="watchEditor"> VS Code files and changes</label>
       <label class="check"><input type="checkbox" name="watchBrowserTitles"> Page titles in Chrome, Brave and Edge</label>
+      <label class="check"><input type="checkbox" name="watchChat"> Twitch chat, while its pop-out tab is open</label>
       <label>Sites to ignore, one per line <textarea name="blockedSites" rows="4"></textarea></label>
       <label>Words it must never see or say, one per line <textarea name="hiddenWords" rows="3"></textarea></label>
       <p class="hint">Every other app, including Obsidian, only ever shows up as "another app".</p>
@@ -73,6 +77,7 @@
     <section>
       <h2>Connections</h2>
       <ul id="sources"></ul>
+      <button id="camera-view" type="button" hidden>Adjust camera view</button>
       <p class="hint">OBS browser source: <span id="obs"></span></p>
     </section>
   </form>

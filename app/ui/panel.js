@@ -1,9 +1,11 @@
-import { api, clock, el, live } from '/common.js';
+import { api, clock, el, heard, live } from '/common.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('settings');
 const SOURCES = [
   ['focus', 'App switching', 'Waiting for a first reading'],
+  ['chat', 'Twitch chat', 'Not connected. Open your chat pop-out in Chrome, Brave or Edge'],
+  ['camera', 'Camera', 'Not in use. Start a goal with "camera:" to use it'],
   ['terminal', 'Terminal', 'Nothing yet. Run npm run setup, then open a new tab'],
   ['editor', 'VS Code', 'Nothing yet. Run npm run setup, then reload VS Code'],
   ['agent:claude', 'Claude Code', 'No tasks seen yet'],
@@ -76,7 +78,7 @@ function draw(next) {
   once('settings', view.settings, () => fill(view.settings));
   once('tracking', view.tracking, () => fill(view.tracking));
   once('transcript', view.transcript, () => {
-    $('transcript').replaceChildren(...(view.transcript.length ? view.transcript.toReversed().map((t) => el('li', {}, el('time', { textContent: clock(t.at) }), t.text))
+    $('transcript').replaceChildren(...(view.transcript.length ? view.transcript.toReversed().map((t) => el('li', {}, el('time', { textContent: clock(t.at) }), ...heard(t), t.text))
       : [el('li', { textContent: 'Nothing yet. Add a goal and it will introduce the stream.' })]));
   });
   $('clear').hidden = !view.transcript.length;
@@ -92,6 +94,9 @@ $('add-goal').onsubmit = (e) => { e.preventDefault(); act(async () => { await ap
 $('note').onsubmit = (e) => { e.preventDefault(); act(async () => { await api('POST', '/api/notes', { text: $('note-text').value }); $('note-text').value = ''; }); };
 $('pause').onclick = () => act(() => api('POST', '/api/pause', { paused: !view.paused }));
 $('clear').onclick = () => act(() => api('POST', '/api/clear'));
+// Only the app's own window shares its camera settings with the pictures.
+$('camera-view').hidden = !navigator.userAgent.includes('Electron');
+$('camera-view').onclick = () => window.open('/camera');
 $('test-voice').onclick = () => act(() => api('POST', '/api/test-voice'));
 form.onsubmit = (e) => e.preventDefault();
 form.onchange = ({ target }) => {

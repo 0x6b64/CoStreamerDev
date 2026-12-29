@@ -7,7 +7,7 @@ export const CONTEXT_SIZES = { small: 500, medium: 1500, large: 5000 };
 
 const FIELDS = {
   tone: { value: 'friendly', oneOf: TONES },
-  everySeconds: { value: 150, min: 60, max: 900 },
+  everySeconds: { value: 150, min: 10, max: 900 },
   recapMinutes: { value: 30, min: 5, max: 180 },
   contextSize: { value: 'medium', oneOf: Object.keys(CONTEXT_SIZES) },
   model: { value: 'claude', oneOf: MODELS },
@@ -15,10 +15,12 @@ const FIELDS = {
   modelUrl: { value: 'http://127.0.0.1:11434/v1' },
   modelKeyVariable: { value: '' },
   modelCommand: { value: '' },
-  voice: { value: 'say', oneOf: ['say', 'command', 'off'] },
+  voice: { value: 'say', oneOf: ['say', 'voicebox', 'command', 'off'] },
   voiceName: { value: 'Daniel' },
   voiceRate: { value: 200, min: 90, max: 360 },
   voiceCommand: { value: '' },
+  voiceboxUrl: { value: 'http://127.0.0.1:17493' },
+  voiceboxProfile: { value: 'vivian' },
 };
 const DEFAULTS = Object.fromEntries(Object.entries(FIELDS).map(([k, f]) => [k, f.value]));
 
